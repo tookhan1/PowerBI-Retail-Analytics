@@ -1,4 +1,4 @@
-# AGENTS.md — powerbi-retail-analytics
+# AGENTS.md — PowerBI-Retail-Analytics
 
 ## 1. Project Context
 - Goal: Build a multi-page, BI-grade retail sales & profitability Power BI report using a clean Star Schema, Power Query (M), DAX time-intelligence, and plain-text Power BI Project (`.pbip` / `PBIR` / `TMDL`) source control.

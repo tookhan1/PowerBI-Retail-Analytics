@@ -1,4 +1,4 @@
-# Reconciliation Baseline (`powerbi-retail-analytics`)
+# Reconciliation Baseline (`PowerBI-Retail-Analytics`)
 
 Generated automatically by `scripts/generate_star_schema.py` (deterministic seed `20250101`).
 Use these exact post-Power-Query figures to verify `$0.00` parity in Power BI Desktop.
