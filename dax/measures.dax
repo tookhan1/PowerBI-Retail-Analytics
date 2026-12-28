@@ -102,13 +102,11 @@ Revenue 30D Moving Avg =
 VAR _MaxDate = MAX ( dim_date[Date] )
 VAR _Window30D =
     DATESINPERIOD ( dim_date[Date], _MaxDate, -30, DAY )
+VAR _DaysInWindow = COUNTROWS ( _Window30D ) // counts days with no sales too
 RETURN
-    CALCULATE (
-        AVERAGEX (
-            VALUES ( dim_date[Date] ),
-            [Total Revenue]
-        ),
-        _Window30D
+    DIVIDE (
+        CALCULATE ( [Total Revenue], _Window30D ),
+        _DaysInWindow
     )
 
 // Format: $#,##0.00
