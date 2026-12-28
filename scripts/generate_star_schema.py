@@ -1,7 +1,10 @@
 """Generate a synthetic 2-year retail star schema (2025-2026) with controlled raw-data quirks.
 
-Outputs 4 CSV files into raw_data/ and writes the exact expected post-cleanup
-reconciliation baseline into docs/reconciliation_baseline.md.
+The data covers one 24-product range sold in 12 stores and online, not the stores' full sales.
+Each row is one order of one product.
+
+Writes 5 CSV files to raw_data/ and the expected totals after cleaning to
+docs/reconciliation_baseline.md.
 """
 
 from __future__ import annotations
@@ -20,6 +23,43 @@ DOCS_DIR = REPO_ROOT / "docs"
 START_DATE = dt.date(2025, 1, 1)
 END_DATE = dt.date(2026, 12, 31)
 SEED = 20250101
+
+# Average orders per day across all stores, before season, weekday and growth.
+ORDERS_PER_DAY = 236
+
+# Each store's relative size, and how much its orders grow from 2025 to 2026.
+STORE_PROFILE = {
+    "S001": (1.55, 1.09),
+    "S002": (1.30, 1.05),
+    "S003": (1.00, 1.03),
+    "S004": (0.62, 0.95),
+    "S005": (1.48, 1.12),
+    "S006": (0.94, 1.07),
+    "S007": (0.72, 1.02),
+    "S008": (0.66, 0.90),
+    "S009": (1.38, 1.18),
+    "S010": (1.05, 1.10),
+    "S011": (1.12, 1.14),
+    "S012": (0.58, 0.98),
+}
+
+# How often each product is bought, relative to the others.
+PRODUCT_POPULARITY = {
+    "P001": 1.7, "P002": 1.1, "P003": 0.9, "P004": 1.2, "P005": 0.8, "P006": 0.9,
+    "P007": 1.8, "P008": 1.0, "P009": 1.3, "P010": 1.4, "P011": 0.8, "P012": 1.1,
+    "P013": 0.9, "P014": 0.5, "P015": 0.7, "P016": 0.6, "P017": 0.7, "P018": 0.8,
+    "P019": 1.2, "P020": 0.9, "P021": 1.3, "P022": 0.9, "P023": 1.0, "P024": 0.6,
+}
+
+# Who may see which region. The addresses are made up (example.com is reserved for examples).
+USER_REGIONS = [
+    ("east.manager@example.com", "East"),
+    ("central.manager@example.com", "Central"),
+    ("west.manager@example.com", "West"),
+    ("sales.director@example.com", "East"),
+    ("sales.director@example.com", "Central"),
+    ("sales.director@example.com", "West"),
+]
 
 
 def build_dim_date(start_date: dt.date, end_date: dt.date) -> list[dict[str, object]]:
@@ -91,30 +131,30 @@ def build_dim_product() -> tuple[list[dict[str, object]], int, int]:
     # 24 products across 4 generic retail categories (6 each)
     # Every UPC_12 intentionally starts with '0' or '00' to test text preservation
     catalog = [
-        ("P001", "001234567890", "Sparkling Citrus Water 12pk", "Beverages", "Sparkling Water", "NorthStream", 4.10, 9.99),
-        ("P002", "001234567891", "Cold Brew Coffee Concentrate 32oz", "Beverages", "Coffee & Tea", "RoastCraft", 5.25, 12.49),
-        ("P003", "002910482711", "Organic Green Tea 20ct", "Beverages", "Coffee & Tea", "LeafHaven", 2.15, 5.99),
-        ("P004", "003847192044", "Pressed Apple Juice 64oz", "Beverages", "Juice", "OrchardVale", 2.80, 6.99),
-        ("P005", "014729384751", "Electrolyte Hydration Mix 10ct", "Beverages", "Functional Drinks", "NorthStream", 6.40, 14.99),
-        ("P006", "005839201948", "Ginger Kombucha 4pk", "Beverages", "Functional Drinks", "FermentCo", 4.85, 10.99),
-        ("P007", "006192837465", "Sea Salt Kettle Chips 8oz", "Snacks", "Chips & Crisps", "CrispMill", 1.75, 4.49),
-        ("P008", "007283940122", "Roasted Almonds Unsalted 16oz", "Snacks", "Nuts & Seeds", "TrailPeak", 4.90, 10.49),
-        ("P009", "028374659102", "Dark Chocolate Granola Bars 6ct", "Snacks", "Bars", "TrailPeak", 2.40, 5.79),
-        ("P010", "009182736455", "Aged Cheddar Popcorn 6oz", "Snacks", "Popcorn", "CrispMill", 1.65, 4.29),
-        ("P011", "001928374611", "Spiced Chickpea Puffs 5oz", "Snacks", "Better-For-You", "PulseBite", 1.95, 4.99),
-        ("P012", "034829104756", "Maple Pretzel Twists 12oz", "Snacks", "Pretzels", "HearthBake", 2.10, 5.29),
-        ("P013", "004728193045", "Botanical Hand Soap 12oz", "Personal Care", "Bath & Body", "PureRoot", 2.60, 6.99),
-        ("P014", "005619283740", "Daily Mineral Sunscreen SPF 50", "Personal Care", "Skin Care", "SunShield", 6.80, 16.99),
-        ("P015", "049281736450", "Peppermint Lip Balm 3pk", "Personal Care", "Lip Care", "PureRoot", 2.20, 6.49),
-        ("P016", "006728193401", "Gentle Oat Shampoo 16oz", "Personal Care", "Hair Care", "Botaniq", 4.30, 11.49),
-        ("P017", "007819203412", "Bamboo Toothbrush 4pk", "Personal Care", "Oral Care", "BrightSmile", 3.10, 8.99),
-        ("P018", "058392019283", "Sensitive Deodorant Stick", "Personal Care", "Deodorant", "PureRoot", 3.45, 9.49),
-        ("P019", "008192837461", "Plant-Based Dish Liquid 24oz", "Household", "Kitchen Care", "CleanNest", 2.05, 5.49),
-        ("P020", "009283746519", "Concentrated Laundry Detergent 64oz", "Household", "Laundry", "CleanNest", 6.50, 15.99),
-        ("P021", "061928374652", "Recycled Paper Towels 6-Roll", "Household", "Paper Goods", "EcoFiber", 5.80, 13.49),
-        ("P022", "001122334455", "Compostable Trash Bags 30ct", "Household", "Waste & Storage", "EcoFiber", 4.40, 10.99),
-        ("P023", "002233445566", "Lavender Surface Cleaner 28oz", "Household", "Surface Care", "CleanNest", 2.30, 5.99),
-        ("P024", "073344556677", "Unscented Dryer Sheets 120ct", "Household", "Laundry", "EcoFiber", 2.95, 7.49),
+        ("P001", "001234567890", "Sparkling Citrus Water 12pk", "Beverages", "Sparkling Water", "NorthStream", 5.94, 9.99),
+        ("P002", "001234567891", "Cold Brew Coffee Concentrate 32oz", "Beverages", "Coffee & Tea", "RoastCraft", 7.61, 12.49),
+        ("P003", "002910482711", "Organic Green Tea 20ct", "Beverages", "Coffee & Tea", "LeafHaven", 3.12, 5.99),
+        ("P004", "003847192044", "Pressed Apple Juice 64oz", "Beverages", "Juice", "OrchardVale", 4.06, 6.99),
+        ("P005", "014729384751", "Electrolyte Hydration Mix 10ct", "Beverages", "Functional Drinks", "NorthStream", 9.28, 14.99),
+        ("P006", "005839201948", "Ginger Kombucha 4pk", "Beverages", "Functional Drinks", "FermentCo", 7.03, 10.99),
+        ("P007", "006192837465", "Sea Salt Kettle Chips 8oz", "Snacks", "Chips & Crisps", "CrispMill", 2.62, 4.49),
+        ("P008", "007283940122", "Roasted Almonds Unsalted 16oz", "Snacks", "Nuts & Seeds", "TrailPeak", 7.35, 10.49),
+        ("P009", "028374659102", "Dark Chocolate Granola Bars 6ct", "Snacks", "Bars", "TrailPeak", 3.60, 5.79),
+        ("P010", "009182736455", "Aged Cheddar Popcorn 6oz", "Snacks", "Popcorn", "CrispMill", 2.47, 4.29),
+        ("P011", "001928374611", "Spiced Chickpea Puffs 5oz", "Snacks", "Better-For-You", "PulseBite", 2.92, 4.99),
+        ("P012", "034829104756", "Maple Pretzel Twists 12oz", "Snacks", "Pretzels", "HearthBake", 3.15, 5.29),
+        ("P013", "004728193045", "Botanical Hand Soap 12oz", "Personal Care", "Bath & Body", "PureRoot", 3.43, 6.99),
+        ("P014", "005619283740", "Daily Mineral Sunscreen SPF 50", "Personal Care", "Skin Care", "SunShield", 8.98, 16.99),
+        ("P015", "049281736450", "Peppermint Lip Balm 3pk", "Personal Care", "Lip Care", "PureRoot", 2.90, 6.49),
+        ("P016", "006728193401", "Gentle Oat Shampoo 16oz", "Personal Care", "Hair Care", "Botaniq", 5.68, 11.49),
+        ("P017", "007819203412", "Bamboo Toothbrush 4pk", "Personal Care", "Oral Care", "BrightSmile", 4.09, 8.99),
+        ("P018", "058392019283", "Sensitive Deodorant Stick", "Personal Care", "Deodorant", "PureRoot", 4.55, 9.49),
+        ("P019", "008192837461", "Plant-Based Dish Liquid 24oz", "Household", "Kitchen Care", "CleanNest", 3.03, 5.49),
+        ("P020", "009283746519", "Concentrated Laundry Detergent 64oz", "Household", "Laundry", "CleanNest", 9.62, 15.99),
+        ("P021", "061928374652", "Recycled Paper Towels 6-Roll", "Household", "Paper Goods", "EcoFiber", 8.58, 13.49),
+        ("P022", "001122334455", "Compostable Trash Bags 30ct", "Household", "Waste & Storage", "EcoFiber", 6.51, 10.99),
+        ("P023", "002233445566", "Lavender Surface Cleaner 28oz", "Household", "Surface Care", "CleanNest", 3.40, 5.99),
+        ("P024", "073344556677", "Unscented Dryer Sheets 120ct", "Household", "Laundry", "EcoFiber", 4.37, 7.49),
     ]
 
     rows: list[dict[str, object]] = []
@@ -162,6 +202,7 @@ def generate_fact_sales(
     store_ids = [row["StoreID"] for row in dim_store]
     store_formats = {row["StoreID"]: str(row["StoreFormat"]).strip() for row in dim_store}
     product_ids = [row["ProductID"] for row in dim_product]
+    product_weights = [PRODUCT_POPULARITY[pid] for pid in product_ids]
 
     channels = ["Online", "Flagship", "Supermarket", "Outlet"]
     channel_weights_by_format = {
@@ -185,18 +226,20 @@ def generate_fact_sales(
         month_no = int(d_row["MonthNo"])
         is_weekend = d_row["IsWeekend"] == "True"
 
-        # ~13.7 rows/day average -> ~10,000 rows over 730 days
-        year_growth = 1.08 if year == 2026 else 1.00
+        # A store's weight carries its own growth, so the daily total grows with the stores.
+        store_weights = [
+            size * (growth if year == 2026 else 1.0) for size, growth in map(STORE_PROFILE.get, store_ids)
+        ]
+        growth_factor = sum(store_weights) / sum(size for size, _ in STORE_PROFILE.values())
         weekend_lift = 1.22 if is_weekend else 0.93
-        expected_orders = 12.6 * month_multiplier[month_no] * weekend_lift * year_growth
-        # Poisson-like draw via sum of uniforms / jitter
-        n_orders = max(6, int(round(expected_orders + rng.uniform(-2.5, 2.5))))
+        expected_orders = ORDERS_PER_DAY * month_multiplier[month_no] * weekend_lift * growth_factor
+        n_orders = max(1, round(rng.gauss(expected_orders, 1.4 * expected_orders**0.5)))
 
         for _ in range(n_orders):
-            sid = rng.choice(store_ids)
+            sid = rng.choices(store_ids, weights=store_weights, k=1)[0]
             fmt = store_formats[sid]
             channel = rng.choices(channels, weights=channel_weights_by_format[fmt], k=1)[0]
-            pid = rng.choice(product_ids)
+            pid = rng.choices(product_ids, weights=product_weights, k=1)[0]
 
             # Promo more frequent in Nov/Dec and on Outlet/Supermarket
             promo_prob = 0.24
@@ -207,7 +250,7 @@ def generate_fact_sales(
             is_promo = rng.random() < promo_prob
 
             if is_promo:
-                units = rng.choices([2, 3, 4, 5, 6, 8], weights=[25, 28, 22, 13, 8, 4], k=1)[0]
+                units = rng.choices([1, 2, 3, 4, 6], weights=[28, 34, 20, 12, 6], k=1)[0]
                 discount_pct = rng.choice([0.10, 0.15, 0.20, 0.25])
             else:
                 units = rng.choices([1, 2, 3, 4], weights=[48, 32, 14, 6], k=1)[0]
@@ -226,7 +269,7 @@ def generate_fact_sales(
 
             clean_rows.append(
                 {
-                    "OrderID": f"ORD-{year}-{order_seq:05d}",
+                    "OrderID": f"ORD-{year}-{order_seq:06d}",
                     "Date": date_str,
                     "StoreID": sid,
                     "ProductID": pid,
@@ -422,6 +465,11 @@ def main() -> None:
         RAW_DATA_DIR / "dim_product.csv",
         ["ProductID", "UPC_12", "ProductName", "Category", "SubCategory", "Brand", "StandardUnitCost"],
         dim_product,
+    )
+    write_csv(
+        RAW_DATA_DIR / "security_user_region.csv",
+        ["UserEmail", "Region"],
+        [{"UserEmail": email, "Region": region} for email, region in USER_REGIONS],
     )
     write_csv(
         RAW_DATA_DIR / "fact_sales.csv",

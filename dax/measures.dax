@@ -9,31 +9,38 @@
 // Display Folder: 01 - Core KPIs
 // ----------------------------------------------------------------------------
 
+// Net revenue: units times price, after discounts. Sums fact_sales[NetRevenue].
 // Format: $#,##0.00
 Total Revenue =
 SUM ( fact_sales[NetRevenue] )
 
+// Units sold.
 // Format: #,##0
 Total Units =
 SUM ( fact_sales[Units] )
 
+// Cost of the units sold.
 // Format: $#,##0.00
 Total COGS =
 SUM ( fact_sales[COGS] )
 
+// Net revenue minus cost of goods sold.
 // Format: $#,##0.00
 Total Gross Profit =
 SUM ( fact_sales[GrossProfit] )
 
+// Gross profit as a share of net revenue. Blank when there is no revenue.
 // Format: 0.00%
 // Always use DIVIDE() instead of "/" to safely return BLANK() when Revenue is zero/blank
 Gross Margin % =
 DIVIDE ( [Total Gross Profit], [Total Revenue] )
 
+// Number of distinct orders. Each order holds one product.
 // Format: #,##0
 Order Count =
 DISTINCTCOUNT ( fact_sales[OrderID] )
 
+// Net revenue per order.
 // Format: $#,##0.00
 Average Order Value (AOV) =
 DIVIDE ( [Total Revenue], [Order Count] )
@@ -43,6 +50,7 @@ DIVIDE ( [Total Revenue], [Order Count] )
 // Display Folder: 02 - Iterators & Lookup
 // ----------------------------------------------------------------------------
 
+// Average list price per unit, before discounts, weighted by units sold.
 // Format: $#,##0.00
 // Iterator (SUMX) vs. plain Aggregator (SUM/AVERAGE):
 // Multiplies Units * UnitPrice row-by-row BEFORE summing, then divides by Total Units.
@@ -54,6 +62,7 @@ DIVIDE (
     [Total Units]
 )
 
+// Average standard unit cost of the products ordered. Each order counts once, whatever its size.
 // Format: $#,##0.00
 // RELATED() demo: Traverses the many-to-one relationship from fact_sales to dim_product
 // inside AVERAGEX's row context to fetch each SKU's StandardUnitCost per transaction.
@@ -68,6 +77,7 @@ AVERAGEX (
 // Display Folder: 03 - Time Intelligence
 // ----------------------------------------------------------------------------
 
+// Net revenue for the same dates one year earlier. The data starts in January 2025, so 2025 has no prior year.
 // Format: $#,##0.00
 // Requires dim_date marked as Date Table with Auto date/time turned OFF
 Revenue PY =
@@ -76,10 +86,11 @@ CALCULATE (
     SAMEPERIODLASTYEAR ( dim_date[Date] )
 )
 
+// Change in net revenue from the same dates one year earlier. Blank unless a single year is selected, because two years would otherwise be compared with one.
 // Format: $#,##0.00
 // Guards against showing misleading full-year YoY variance in 2025 (no 2024 data exists)
 // HASONEVALUE guard: with no Year selected, SAMEPERIODLASTYEAR over 2025-2026 returns only 2025,
-// which would compare 2 years against 1 (+110.0%). Blank until a single Year is in context.
+// which would compare 2 years against 1 (+111.3%). Blank until a single Year is in context.
 Revenue YoY $ =
 VAR _CurrentRevenue = [Total Revenue]
 VAR _PriorRevenue = [Revenue PY]
@@ -90,10 +101,12 @@ RETURN
         _CurrentRevenue - _PriorRevenue
     )
 
+// Percentage change in net revenue from the same dates one year earlier. Blank unless a single year is selected.
 // Format: +0.0%;-0.0%;0.0%
 Revenue YoY % =
 DIVIDE ( [Revenue YoY $], [Revenue PY] )
 
+// Average net revenue per day over the 30 days ending on the last date shown. Days with no sales count as zero.
 // Format: $#,##0.00
 // Trailing 30-day average daily revenue using contiguous dim_date[Date]
 // Iterates VALUES(dim_date[Date]) so days with zero sales for a filtered SKU/store
@@ -109,6 +122,7 @@ RETURN
         _DaysInWindow
     )
 
+// Net revenue from January 1 to the last date shown.
 // Format: $#,##0.00
 YTD Revenue =
 TOTALYTD ( [Total Revenue], dim_date[Date] )
@@ -118,6 +132,7 @@ TOTALYTD ( [Total Revenue], dim_date[Date] )
 // Display Folder: 04 - Promo Diagnostics
 // ----------------------------------------------------------------------------
 
+// Net revenue from orders placed on promotion.
 // Format: $#,##0.00
 Promo Revenue =
 CALCULATE (
@@ -125,6 +140,7 @@ CALCULATE (
     fact_sales[PromoFlag] = TRUE ()
 )
 
+// Net revenue from orders not on promotion.
 // Format: $#,##0.00
 Non-Promo Revenue =
 CALCULATE (
@@ -132,10 +148,12 @@ CALCULATE (
     fact_sales[PromoFlag] = FALSE ()
 )
 
+// Share of net revenue that came from promoted orders.
 // Format: 0.0%
 Promo Revenue Share % =
 DIVIDE ( [Promo Revenue], [Total Revenue] )
 
+// Average units per order for promoted orders.
 // Format: 0.00
 Promo Avg Units per Order =
 CALCULATE (
@@ -143,6 +161,7 @@ CALCULATE (
     fact_sales[PromoFlag] = TRUE ()
 )
 
+// Average units per order for orders not on promotion.
 // Format: 0.00
 Non-Promo Avg Units per Order =
 CALCULATE (
@@ -150,6 +169,7 @@ CALCULATE (
     fact_sales[PromoFlag] = FALSE ()
 )
 
+// How much larger promoted orders are than other orders, in units. This is a comparison, not proof that the promotion caused the difference.
 // Format: +0.0%;-0.0%;0.0%
 Promo Unit Lift % =
 DIVIDE (
@@ -162,39 +182,65 @@ DIVIDE (
 // Display Folder: 05 - Audit & Reconciliation
 // ----------------------------------------------------------------------------
 
+// Loaded net revenue minus the total expected from the source files. Should be $0.00. Blank for users whose security role hides some stores.
 // Format: $#,##0.00;($#,##0.00);$0.00
 // Target: $0.00 (ignores active page slicers via ALL(fact_sales))
-// Baseline NetRevenue from docs/reconciliation_baseline.md = 195895.61
+// ALL() cannot lift row-level security, so the check is blank when a role hides some stores
+// Baseline NetRevenue from docs/reconciliation_baseline.md = 3021191.18
 Reconciliation Delta =
-VAR _ExpectedNetRevenue = 195895.61
+VAR _AllStoresVisible = COUNTROWS ( ALL ( dim_store ) ) = 12
+VAR _ExpectedNetRevenue = 3021191.18
 VAR _LoadedNetRevenue =
     CALCULATE (
         [Total Revenue],
         ALL ( fact_sales )
     )
 RETURN
-    _LoadedNetRevenue - _ExpectedNetRevenue
+    IF ( _AllStoresVisible, _LoadedNetRevenue - _ExpectedNetRevenue )
 
+// Loaded gross profit minus the total expected from the source files. Should be $0.00. Blank for users whose security role hides some stores.
 // Format: $#,##0.00;($#,##0.00);$0.00
-// Target: $0.00 (Baseline GrossProfit = 109888.92)
+// Target: $0.00 (Baseline GrossProfit = 1145513.91)
 Reconciliation Delta (Gross Profit) =
-VAR _ExpectedGrossProfit = 109888.92
+VAR _AllStoresVisible = COUNTROWS ( ALL ( dim_store ) ) = 12
+VAR _ExpectedGrossProfit = 1145513.91
 VAR _LoadedGrossProfit =
     CALCULATE (
         [Total Gross Profit],
         ALL ( fact_sales )
     )
 RETURN
-    _LoadedGrossProfit - _ExpectedGrossProfit
+    IF ( _AllStoresVisible, _LoadedGrossProfit - _ExpectedGrossProfit )
 
+// Loaded order rows minus the count expected after duplicates are removed. Should be 0. Blank for users whose security role hides some stores.
 // Format: #,##0;(#,##0);0
-// Target: 0 (Baseline Cleaned Row Count = 10180)
+// Target: 0 (Baseline Cleaned Row Count = 189995)
 Reconciliation Delta (Rows) =
-VAR _ExpectedRows = 10180
+VAR _AllStoresVisible = COUNTROWS ( ALL ( dim_store ) ) = 12
+VAR _ExpectedRows = 189995
 VAR _LoadedRows =
     CALCULATE (
         COUNTROWS ( fact_sales ),
         ALL ( fact_sales )
     )
 RETURN
-    _LoadedRows - _ExpectedRows
+    IF ( _AllStoresVisible, _LoadedRows - _ExpectedRows )
+
+
+// ----------------------------------------------------------------------------
+// Row-level security: role "Regional Manager"
+// ----------------------------------------------------------------------------
+
+// Filter on dim_store. Each user sees the regions listed for them in security_user_region.
+// Someone who isn't listed sees no stores and no sales.
+// dim_store[Region]
+//     IN SELECTCOLUMNS (
+//         FILTER (
+//             security_user_region,
+//             security_user_region[UserEmail] = USERPRINCIPALNAME ()
+//         ),
+//         "Region", security_user_region[Region]
+//     )
+
+// Filter on security_user_region, so nobody can read other people's access:
+// security_user_region[UserEmail] = USERPRINCIPALNAME ()

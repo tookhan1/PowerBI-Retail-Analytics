@@ -15,7 +15,7 @@ Follow this click-by-click checklist in **Power BI Desktop** to build the Star S
 
 ---
 
-## Step 2: Create `RawDataFolder` Parameter & Load the 4 Power Query Scripts
+## Step 2: Create `RawDataFolder` Parameter & Load the 5 Power Query Scripts
 
 1. On the **Home** ribbon, click **Transform data** to open Power Query Editor.
 2. Create the folder parameter:
@@ -25,14 +25,14 @@ Follow this click-by-click checklist in **Power BI Desktop** to build the Star S
    - **Suggested Values:** `Any value`
    - **Current Value:** `C:\projects\pbi-retail\raw_data`
    - Click **OK**.
-3. Load each of the 4 queries using the `.pq` files in [power_query/](file:///c:/projects/pbi-retail/power_query):
-   - For each table (`fact_sales`, `dim_product`, `dim_store`, `dim_date`):
+3. Load each of the 5 queries using the `.pq` files in [power_query/](file:///c:/projects/pbi-retail/power_query):
+   - For each table (`fact_sales`, `dim_product`, `dim_store`, `dim_date`, `security_user_region`):
      1. Click **New Source > Blank Query**.
      2. Rename the query in the right-hand **Query Settings** pane (`fact_sales`, `dim_product`, `dim_store`, `dim_date`).
      3. Click **Home > Advanced Editor**, replace the default M code with the full contents of the matching `.pq` file, and click **Done**.
 4. **Spot-check Power Query cleanup:**
    - In `dim_product`, confirm `UPC_12` has the `ABC` (Text) icon and retains leading zeros (e.g., `001234567890`).
-   - In `fact_sales`, confirm `Channel` shows clean values (`Online`, `Flagship`, `Supermarket`, `Outlet`) and row count is **10,180** (2 exact duplicates removed from 10,182 raw rows).
+   - In `fact_sales`, confirm `Channel` shows clean values (`Online`, `Flagship`, `Supermarket`, `Outlet`) and row count is **189,995** (2 exact duplicates removed from 189,997 raw rows).
    - In `dim_store` and `dim_product`, confirm trailing spaces on `Region`, `StoreFormat`, `Category`, and `SubCategory` are trimmed.
 5. Click **Home > Close & Apply**.
 
@@ -60,8 +60,12 @@ Switch to **Model view** (left sidebar):
    - For each measure in [dax/measures.dax](file:///c:/projects/pbi-retail/dax/measures.dax):
      - Right-click `_Measures` > **New measure**, paste the DAX expression, assign its **Display folder** (`01 - Core KPIs`, `02 - Iterators & Lookup`, `03 - Time Intelligence`, `04 - Promo Diagnostics`, `05 - Audit & Reconciliation`), and set its **Format**.
    - Right-click `_Measures[Column1]` $\rightarrow$ **Hide** (once hidden, Power BI promotes `_Measures` to the top of the Data pane with a calculator icon).
-6. **Reconcile to `$0.00`:**
-   - Drop temporary cards on a scratch canvas for `Total Revenue` (`$195,895.61`), `Total Gross Profit` (`$109,888.92`), `Total Units` (`23,477`), `Order Count` (`10,180`), and `Reconciliation Delta` (`$0.00`).
+6. **Add Row-Level Security:**
+   - Hide `security_user_region` (right-click $\rightarrow$ **Hide**). It needs no relationship.
+   - **Modeling > Manage roles > New**, name it `Regional Manager`, and paste the two filters from the end of [dax/measures.dax](file:///c:/projects/pbi-retail/dax/measures.dax) onto `dim_store` and `security_user_region`.
+   - Test with **Modeling > View as > Other user**.
+7. **Reconcile to `$0.00`:**
+   - Drop temporary cards on a scratch canvas for `Total Revenue` (`$3,021,191.18`), `Total Gross Profit` (`$1,145,513.91`), `Total Units` (`370,801`), `Order Count` (`189,995`), and `Reconciliation Delta` (`$0.00`).
    - Cross-check all year/channel subtotals against [docs/reconciliation_baseline.md](file:///c:/projects/pbi-retail/docs/reconciliation_baseline.md).
 
 ---

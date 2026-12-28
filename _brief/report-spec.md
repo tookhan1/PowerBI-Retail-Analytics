@@ -2,7 +2,7 @@
 
 ## Report identity
 - Report name: retail_analytics
-- Semantic model: retail_analytics.SemanticModel (local TMDL, reconciled: NetRevenue $195,895.61 · GrossProfit $109,888.92 · 10,180 rows · Δ $0.00)
+- Semantic model: retail_analytics.SemanticModel (local TMDL, reconciled: NetRevenue $3,021,191.18 · GrossProfit $1,145,513.91 · 189,995 rows · Δ $0.00)
 - Audience: Hiring managers / BI recruiters reviewing a portfolio piece; secondarily retail leadership
 - Primary purpose: Show the full retail story (performance → margin drivers → promo & time intelligence → SKU/store detail) with a visible data-quality proof
 - Delivery target: Local PBIP only. No Fabric publish.
@@ -25,13 +25,13 @@
 
 ## Decision D1 — YoY measures with no Year selected (needs your call)
 With no Year filter, `SAMEPERIODLASTYEAR` over 2025–2026 returns only 2025, so:
-`Revenue YoY %` = (195,895.61 − 93,266.52) / 93,266.52 = **+110.0%** (misleading), `Revenue PY` = $93,266.52.
-- **D1-A (recommended):** minimal guard on `Revenue YoY $` → `IF ( HASONEVALUE ( dim_date[Year] ) && NOT ISBLANK ( _PriorRevenue ), ... )`. Same name, same lineageTag, same format; `Revenue YoY %` inherits it. Cards show blank ("—") until a single year is selected. Page 3 Year slicer defaults to 2026 so its KPI row is populated on open; Page 1 opens unfiltered so the headline reconciles to $195,895.61.
-- D1-B: no model change; default Year = 2026 on Pages 1 and 3 (Page 1 headline then reads $102,629.09 on open).
+`Revenue YoY %` = (3,021,191.18 − 1,430,102.54) / 1,430,102.54 = **+111.3%** (misleading), `Revenue PY` = $1,430,102.54.
+- **D1-A (recommended):** minimal guard on `Revenue YoY $` → `IF ( HASONEVALUE ( dim_date[Year] ) && NOT ISBLANK ( _PriorRevenue ), ... )`. Same name, same lineageTag, same format; `Revenue YoY %` inherits it. Cards show blank ("—") until a single year is selected. Page 3 Year slicer defaults to 2026 so its KPI row is populated on open; Page 1 opens unfiltered so the headline reconciles to $3,021,191.18.
+- D1-B: no model change; default Year = 2026 on Pages 1 and 3 (Page 1 headline then reads $1,591,088.64 on open).
 - D1-C: leave as is.
 
 ## Narrative
-- Core story: $195.9K net revenue at 56.10% gross margin, with every number traceable to a $0.00 reconciliation.
+- Core story: $3.02M net revenue at 37.92% gross margin, with every number traceable to a $0.00 reconciliation.
 - Audience promise: in < 1 minute a reviewer sees KPIs, drivers, time intelligence, and drill-to-detail, plus proof the data is right.
 - Key questions answered: How are we doing and where does revenue come from? Which products/formats drive margin? Are promos and trends lifting performance? What's behind a given category/store?
 
@@ -165,7 +165,7 @@ Design Brief:
             sort_policy: value_desc
             color_strategy: unique
           - { id: page_nav, region: footer_nav, kind: pageNavigator, purpose: "Move between the three visible pages." }
-          - { id: qa_badge, region: footer_qa, kind: cardVisual, field_bindings: "_Measures[Reconciliation Delta]", label: "Reconciliation Δ", color_strategy: semantic, insight_basis: "Loaded NetRevenue minus verified baseline $195,895.61; teal when $0.00, red otherwise." }
+          - { id: qa_badge, region: footer_qa, kind: cardVisual, field_bindings: "_Measures[Reconciliation Delta]", label: "Reconciliation Δ", color_strategy: semantic, insight_basis: "Loaded NetRevenue minus verified baseline $3,021,191.18; teal when $0.00, red otherwise." }
         space_audit:
           content_cell_count: 132
           placed_cell_count: 132
@@ -380,7 +380,7 @@ Design Brief:
 ```
 
 ## Implementation notes
-- Model changes: none, except the `Revenue YoY $` guard if D1-A is approved (same lineageTag; re-verify $195,895.61 / $109,888.92 / 10,180 / Δ $0.00 afterwards)
+- Model changes: none, except the `Revenue YoY $` guard if D1-A is approved (same lineageTag; re-verify $3,021,191.18 / $1,145,513.91 / 189,995 / Δ $0.00 afterwards)
 - PBIR/report authoring: replace the blank default "Page 1" with the 4 pages; add `RetailLedger.json` custom theme; author with `powerbi-report-author` (metadata + validation), not hand-guessed schemas
 - Validation: `powerbi-report-author` structural validation after each page batch; JSON parse; `definition.pbir` byPath unchanged
 - Desktop screenshot verification: open/reload `retail_analytics.pbip` in Power BI Desktop via Desktop Bridge; screenshot each page (all 4 pages are visible, so --all-pages covers page 4); fix clipped titles/labels and overlaps; save screenshots to `docs/screenshots/`

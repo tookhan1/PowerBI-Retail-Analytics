@@ -151,6 +151,13 @@
                   "Value": "'1'"
                 }
               }
+            },
+            "showBlankAs": {
+              "expr": {
+                "Literal": {
+                  "Value": "'n/a'"
+                }
+              }
             }
           },
           "selector": {
@@ -374,7 +381,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'QA badge: loaded net revenue minus verified baseline of $195,895.61; teal when $0.00'"
+                  "Value": "'QA badge: loaded net revenue minus the verified baseline of $3,021,191.18; teal when $0.00, and n/a when a security role hides some stores'"
                 }
               }
             }

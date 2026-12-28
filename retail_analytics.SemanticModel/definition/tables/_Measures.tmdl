@@ -1,41 +1,50 @@
+/// All measures, grouped in display folders.
 table _Measures
 	lineageTag: 8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d
 
+	/// Net revenue: units times price, after discounts. Sums fact_sales[NetRevenue].
 	measure 'Total Revenue' = SUM ( fact_sales[NetRevenue] )
 		formatString: $#,##0.00
 		displayFolder: 01 - Core KPIs
 		lineageTag: 11111111-1111-4111-8111-000000000001
 
+	/// Units sold.
 	measure 'Total Units' = SUM ( fact_sales[Units] )
 		formatString: #,##0
 		displayFolder: 01 - Core KPIs
 		lineageTag: 11111111-1111-4111-8111-000000000002
 
+	/// Cost of the units sold.
 	measure 'Total COGS' = SUM ( fact_sales[COGS] )
 		formatString: $#,##0.00
 		displayFolder: 01 - Core KPIs
 		lineageTag: 11111111-1111-4111-8111-000000000003
 
+	/// Net revenue minus cost of goods sold.
 	measure 'Total Gross Profit' = SUM ( fact_sales[GrossProfit] )
 		formatString: $#,##0.00
 		displayFolder: 01 - Core KPIs
 		lineageTag: 11111111-1111-4111-8111-000000000004
 
+	/// Gross profit as a share of net revenue. Blank when there is no revenue.
 	measure 'Gross Margin %' = DIVIDE ( [Total Gross Profit], [Total Revenue] )
 		formatString: 0.00%
 		displayFolder: 01 - Core KPIs
 		lineageTag: 11111111-1111-4111-8111-000000000005
 
+	/// Number of distinct orders. Each order holds one product.
 	measure 'Order Count' = DISTINCTCOUNT ( fact_sales[OrderID] )
 		formatString: #,##0
 		displayFolder: 01 - Core KPIs
 		lineageTag: 11111111-1111-4111-8111-000000000006
 
+	/// Net revenue per order.
 	measure 'Average Order Value (AOV)' = DIVIDE ( [Total Revenue], [Order Count] )
 		formatString: $#,##0.00
 		displayFolder: 01 - Core KPIs
 		lineageTag: 11111111-1111-4111-8111-000000000007
 
+	/// Average list price per unit, before discounts, weighted by units sold.
 	measure 'Weighted Avg Unit Price' =
 			DIVIDE (
 			    SUMX ( fact_sales, fact_sales[Units] * fact_sales[UnitPrice] ),
@@ -45,6 +54,7 @@ table _Measures
 		displayFolder: 02 - Iterators & Lookup
 		lineageTag: 11111111-1111-4111-8111-000000000008
 
+	/// Average standard unit cost of the products ordered. Each order counts once, whatever its size.
 	measure 'Avg Product Standard Cost' =
 			AVERAGEX (
 			    fact_sales,
@@ -54,6 +64,7 @@ table _Measures
 		displayFolder: 02 - Iterators & Lookup
 		lineageTag: 11111111-1111-4111-8111-000000000009
 
+	/// Net revenue for the same dates one year earlier. The data starts in January 2025, so 2025 has no prior year.
 	measure 'Revenue PY' =
 			CALCULATE (
 			    [Total Revenue],
@@ -63,6 +74,7 @@ table _Measures
 		displayFolder: 03 - Time Intelligence
 		lineageTag: 11111111-1111-4111-8111-000000000010
 
+	/// Change in net revenue from the same dates one year earlier. Blank unless a single year is selected, because two years would otherwise be compared with one.
 	measure 'Revenue YoY $' =
 			VAR _CurrentRevenue = [Total Revenue]
 			VAR _PriorRevenue = [Revenue PY]
@@ -76,11 +88,13 @@ table _Measures
 		displayFolder: 03 - Time Intelligence
 		lineageTag: 11111111-1111-4111-8111-000000000011
 
+	/// Percentage change in net revenue from the same dates one year earlier. Blank unless a single year is selected.
 	measure 'Revenue YoY %' = DIVIDE ( [Revenue YoY $], [Revenue PY] )
 		formatString: +0.0%;-0.0%;0.0%
 		displayFolder: 03 - Time Intelligence
 		lineageTag: 11111111-1111-4111-8111-000000000012
 
+	/// Average net revenue per day over the 30 days ending on the last date shown. Days with no sales count as zero.
 	measure 'Revenue 30D Moving Avg' =
 			VAR _MaxDate = MAX ( dim_date[Date] )
 			VAR _Window30D =
@@ -95,11 +109,13 @@ table _Measures
 		displayFolder: 03 - Time Intelligence
 		lineageTag: 11111111-1111-4111-8111-000000000013
 
+	/// Net revenue from January 1 to the last date shown.
 	measure 'YTD Revenue' = TOTALYTD ( [Total Revenue], dim_date[Date] )
 		formatString: $#,##0.00
 		displayFolder: 03 - Time Intelligence
 		lineageTag: 11111111-1111-4111-8111-000000000014
 
+	/// Net revenue from orders placed on promotion.
 	measure 'Promo Revenue' =
 			CALCULATE (
 			    [Total Revenue],
@@ -109,6 +125,7 @@ table _Measures
 		displayFolder: 04 - Promo Diagnostics
 		lineageTag: 11111111-1111-4111-8111-000000000015
 
+	/// Net revenue from orders not on promotion.
 	measure 'Non-Promo Revenue' =
 			CALCULATE (
 			    [Total Revenue],
@@ -118,11 +135,13 @@ table _Measures
 		displayFolder: 04 - Promo Diagnostics
 		lineageTag: 11111111-1111-4111-8111-000000000016
 
+	/// Share of net revenue that came from promoted orders.
 	measure 'Promo Revenue Share %' = DIVIDE ( [Promo Revenue], [Total Revenue] )
 		formatString: 0.0%
 		displayFolder: 04 - Promo Diagnostics
 		lineageTag: 11111111-1111-4111-8111-000000000017
 
+	/// Average units per order for promoted orders.
 	measure 'Promo Avg Units per Order' =
 			CALCULATE (
 			    DIVIDE ( [Total Units], [Order Count] ),
@@ -132,6 +151,7 @@ table _Measures
 		displayFolder: 04 - Promo Diagnostics
 		lineageTag: 11111111-1111-4111-8111-000000000018
 
+	/// Average units per order for orders not on promotion.
 	measure 'Non-Promo Avg Units per Order' =
 			CALCULATE (
 			    DIVIDE ( [Total Units], [Order Count] ),
@@ -141,6 +161,7 @@ table _Measures
 		displayFolder: 04 - Promo Diagnostics
 		lineageTag: 11111111-1111-4111-8111-000000000019
 
+	/// How much larger promoted orders are than other orders, in units. This is a comparison, not proof that the promotion caused the difference.
 	measure 'Promo Unit Lift %' =
 			DIVIDE (
 			    [Promo Avg Units per Order] - [Non-Promo Avg Units per Order],
@@ -150,41 +171,47 @@ table _Measures
 		displayFolder: 04 - Promo Diagnostics
 		lineageTag: 11111111-1111-4111-8111-000000000020
 
+	/// Loaded net revenue minus the total expected from the source files. Should be $0.00. Blank for users whose security role hides some stores.
 	measure 'Reconciliation Delta' =
-			VAR _ExpectedNetRevenue = 195895.61
+			VAR _AllStoresVisible = COUNTROWS ( ALL ( dim_store ) ) = 12
+			VAR _ExpectedNetRevenue = 3021191.18
 			VAR _LoadedNetRevenue =
 			    CALCULATE (
 			        [Total Revenue],
 			        ALL ( fact_sales )
 			    )
 			RETURN
-			    _LoadedNetRevenue - _ExpectedNetRevenue
+			    IF ( _AllStoresVisible, _LoadedNetRevenue - _ExpectedNetRevenue )
 		formatString: $#,##0.00;($#,##0.00);$0.00
 		displayFolder: 05 - Audit & Reconciliation
 		lineageTag: 11111111-1111-4111-8111-000000000021
 
+	/// Loaded gross profit minus the total expected from the source files. Should be $0.00. Blank for users whose security role hides some stores.
 	measure 'Reconciliation Delta (Gross Profit)' =
-			VAR _ExpectedGrossProfit = 109888.92
+			VAR _AllStoresVisible = COUNTROWS ( ALL ( dim_store ) ) = 12
+			VAR _ExpectedGrossProfit = 1145513.91
 			VAR _LoadedGrossProfit =
 			    CALCULATE (
 			        [Total Gross Profit],
 			        ALL ( fact_sales )
 			    )
 			RETURN
-			    _LoadedGrossProfit - _ExpectedGrossProfit
+			    IF ( _AllStoresVisible, _LoadedGrossProfit - _ExpectedGrossProfit )
 		formatString: $#,##0.00;($#,##0.00);$0.00
 		displayFolder: 05 - Audit & Reconciliation
 		lineageTag: 11111111-1111-4111-8111-000000000022
 
+	/// Loaded order rows minus the count expected after duplicates are removed. Should be 0. Blank for users whose security role hides some stores.
 	measure 'Reconciliation Delta (Rows)' =
-			VAR _ExpectedRows = 10180
+			VAR _AllStoresVisible = COUNTROWS ( ALL ( dim_store ) ) = 12
+			VAR _ExpectedRows = 189995
 			VAR _LoadedRows =
 			    CALCULATE (
 			        COUNTROWS ( fact_sales ),
 			        ALL ( fact_sales )
 			    )
 			RETURN
-			    _LoadedRows - _ExpectedRows
+			    IF ( _AllStoresVisible, _LoadedRows - _ExpectedRows )
 		formatString: #,##0;(#,##0);0
 		displayFolder: 05 - Audit & Reconciliation
 		lineageTag: 11111111-1111-4111-8111-000000000023

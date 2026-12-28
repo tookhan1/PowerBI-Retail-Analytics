@@ -1,3 +1,4 @@
+/// The 24 products, with category, brand and standard unit cost.
 table dim_product
 	lineageTag: 06fd9791-7fc2-4a40-a19a-b76c4b797524
 

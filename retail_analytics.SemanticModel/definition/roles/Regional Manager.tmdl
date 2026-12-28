@@ -1,0 +1,16 @@
+/// Limits each user to the regions listed for them in security_user_region. Anyone not listed sees no sales.
+role 'Regional Manager'
+	modelPermission: read
+
+	tablePermission dim_store =
+			dim_store[Region]
+			    IN SELECTCOLUMNS (
+			        FILTER (
+			            security_user_region,
+			            security_user_region[UserEmail] = USERPRINCIPALNAME ()
+			        ),
+			        "Region", security_user_region[Region]
+			    )
+
+	tablePermission security_user_region = security_user_region[UserEmail] = USERPRINCIPALNAME ()
+

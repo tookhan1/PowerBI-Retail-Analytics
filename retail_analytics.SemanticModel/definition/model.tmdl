@@ -18,6 +18,9 @@ ref table dim_product
 ref table dim_store
 ref table dim_date
 ref table _Measures
+ref table security_user_region
+
+ref role 'Regional Manager'
 
 ref cultureInfo en-US
 

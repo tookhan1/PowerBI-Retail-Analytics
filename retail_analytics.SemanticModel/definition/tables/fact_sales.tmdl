@@ -1,3 +1,4 @@
+/// One row per order. Each order holds one product.
 table fact_sales
 	lineageTag: f0c52685-ee85-408b-9ca4-adb2b8b170cf
 
@@ -66,7 +67,7 @@ table fact_sales
 		dataType: decimal
 		formatString: \$#,0.###############;-\$#,0.###############;\$#,0.###############
 		lineageTag: 111d7d1f-5bf9-4599-b4d7-e542dc25a2fe
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: UnitPrice
 
 		annotation SummarizationSetBy = Automatic
@@ -77,7 +78,7 @@ table fact_sales
 		dataType: decimal
 		formatString: \$#,0.###############;-\$#,0.###############;\$#,0.###############
 		lineageTag: 86c0d680-e13b-483e-a314-bc5b2dcbbb8d
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: UnitCost
 
 		annotation SummarizationSetBy = Automatic
@@ -87,7 +88,7 @@ table fact_sales
 	column DiscountPct
 		dataType: double
 		lineageTag: 501eced9-26f4-4c44-892a-c920acee0561
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: DiscountPct
 
 		annotation SummarizationSetBy = Automatic

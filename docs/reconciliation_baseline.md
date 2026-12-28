@@ -7,39 +7,39 @@ Use these exact post-Power-Query figures to verify `$0.00` parity in Power BI De
 
 | Metric | Raw CSV (`fact_sales.csv`) | Expected Cleaned (Post-M) | Expected PBI Delta |
 | --- | ---: | ---: | ---: |
-| Fact Row Count | 10,182 | 10,180 | 0 |
-| Total Units | 23,482 | 23,477 | 0 |
-| Total GrossRevenue | $212,913.42 | $212,881.43 | $0.00 |
-| Total NetRevenue | $195,927.60 | $195,895.61 | $0.00 |
-| Total COGS | $86,019.39 | $86,006.69 | $0.00 |
-| Total GrossProfit | $109,908.21 | $109,888.92 | $0.00 |
-| Gross Margin % | — | 56.10% | 0.00% |
-| Average Order Value (AOV) | — | $19.24 | $0.00 |
+| Fact Row Count | 189,997 | 189,995 | 0 |
+| Total Units | 370,807 | 370,801 | 0 |
+| Total GrossRevenue | $3,219,648.19 | $3,219,620.13 | $0.00 |
+| Total NetRevenue | $3,021,219.24 | $3,021,191.18 | $0.00 |
+| Total COGS | $1,875,694.81 | $1,875,677.27 | $0.00 |
+| Total GrossProfit | $1,145,524.43 | $1,145,513.91 | $0.00 |
+| Gross Margin % | — | 37.92% | 0.00% |
+| Average Order Value (AOV) | — | $15.90 | $0.00 |
 
 ## 2. Exact DAX Reconciliation Constants
 
 Copy these exact unrounded/2-decimal constants into `[Reconciliation Delta]` in `dax/measures.dax`:
 
-- **Expected Clean NetRevenue:** `195895.61`
-- **Expected Clean GrossProfit:** `109888.92`
-- **Expected Clean Row Count:** `10180`
-- **Expected Clean Total Units:** `23477`
+- **Expected Clean NetRevenue:** `3021191.18`
+- **Expected Clean GrossProfit:** `1145513.91`
+- **Expected Clean Row Count:** `189995`
+- **Expected Clean Total Units:** `370801`
 
 ## 3. Clean Breakdown by Year
 
 | Year | Orders | Units | NetRevenue | GrossProfit |
 | --- | ---: | ---: | ---: | ---: |
-| 2025 | 4,911 | 11,371 | $93,266.52 | $52,312.87 |
-| 2026 | 5,269 | 12,106 | $102,629.09 | $57,576.05 |
+| 2025 | 91,444 | 178,482 | $1,430,102.54 | $537,571.41 |
+| 2026 | 98,551 | 192,319 | $1,591,088.64 | $607,942.50 |
 
 ## 4. Clean Breakdown by Channel
 
 | Channel | Orders | Units | NetRevenue | GrossProfit |
 | --- | ---: | ---: | ---: | ---: |
-| Flagship | 2,512 | 5,722 | $49,462.06 | $28,552.22 |
-| Online | 2,072 | 4,768 | $40,426.47 | $22,941.38 |
-| Outlet | 2,154 | 5,278 | $40,302.81 | $21,040.11 |
-| Supermarket | 3,442 | 7,709 | $65,704.27 | $37,355.21 |
+| Flagship | 62,235 | 121,119 | $1,012,609.40 | $401,560.56 |
+| Online | 39,237 | 76,118 | $626,437.96 | $239,744.60 |
+| Outlet | 27,510 | 54,579 | $403,587.51 | $128,860.50 |
+| Supermarket | 61,013 | 118,985 | $978,556.31 | $375,348.25 |
 
 ## 5. Injected Raw-Data Quirks (Cleaned by Power Query `.pq`)
 

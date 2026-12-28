@@ -233,8 +233,8 @@ function qaBadge(page, rect) {
   const cmp = (kind, color) => ({ Condition: { Comparison: { ComparisonKind: kind, Left: m, Right: { Literal: { Value: '0D' } } } }, Value: { Literal: { Value: `'${color}'` } } });
   const conditional = { solid: { color: { expr: { Conditional: { Cases: [cmp(0, C.teal), cmp(1, C.red), cmp(3, C.red)] } } } } };
   return card(page, 'qa_badge', rect, 'Reconciliation Delta', 'Reconciliation Δ vs baseline', {
-    valueSize: 14, labelSize: 9, valueColor: conditional, accent: false, innerPad: 4, vcoPad: 4,
-    alt: 'QA badge: loaded net revenue minus verified baseline of $195,895.61; teal when $0.00',
+    valueSize: 14, labelSize: 9, valueColor: conditional, accent: false, innerPad: 4, vcoPad: 4, blankAs: 'n/a',
+    alt: 'QA badge: loaded net revenue minus the verified baseline of $3,021,191.18; teal when $0.00, and n/a when a security role hides some stores',
   });
 }
 
@@ -306,7 +306,7 @@ const fillByValue = (table, column, map, numeric = false) => Object.entries(map)
   selector: { data: [{ scopeId: { Comparison: { ComparisonKind: 0, Left: colF(table, column), Right: { Literal: { Value: numeric ? `${v}L` : `'${v}'` } } } } }] },
 }));
 const sortBy = (field, direction) => ({ sort: [{ field, direction }], isDefaultSort: true });
-const labelsK = (show, precision = 1) => [{ properties: { show: bool(show), fontSize: num(9), labelDisplayUnits: num(1000), labelPrecision: int(precision), color: solid(C.text) } }];
+const labelsK = (show, precision = 0) => [{ properties: { show: bool(show), fontSize: num(9), labelDisplayUnits: num(1000), labelPrecision: int(precision), color: solid(C.text) } }];
 const axisFont = { fontSize: num(9), labelColor: solid(C.sub) };
 const legend = (show = true) => [{ properties: { show: bool(show), position: str('Top'), fontSize: num(9), labelColor: solid(C.sub) } }];
 
@@ -377,6 +377,7 @@ function page1() {
       labels: labelsK(true),
       legend: legend(true),
       categoryAxis: [{ properties: { ...axisFont, fontSize: num(10) } }],
+      valueAxis: [{ properties: { ...axisFont, show: bool(true), labelDisplayUnits: num(1000) } }],
     },
     visualContainerObjects: tileVCO({ title: 'Net Revenue & Gross Profit by Channel', alt: 'Clustered bar chart: net revenue and gross profit for each sales channel, sorted by revenue.' }),
   }));
@@ -397,9 +398,10 @@ function page1() {
       // stacked bar: one Region segment per store, so the stack total == store value.
       // Segment labels sit inside dark bars; totals render outside in dark text.
       labels: [{ properties: { show: bool(false) } }],
-      totals: [{ properties: { show: bool(true), fontSize: num(9), labelDisplayUnits: num(1000), labelPrecision: int(1), color: solid(C.text) } }],
+      totals: [{ properties: { show: bool(true), fontSize: num(9), labelDisplayUnits: num(1000), labelPrecision: int(0), color: solid(C.text) } }],
       legend: legend(true),
       categoryAxis: [{ properties: { ...axisFont, fontSize: num(10), maxMarginFactor: int(50) } }],
+      valueAxis: [{ properties: { ...axisFont, show: bool(true), labelDisplayUnits: num(1000) } }],
     },
     visualContainerObjects: tileVCO({ title: 'Net Revenue by Store (color = Region)', alt: 'Bar chart: net revenue for each of 12 stores, colored by region, sorted descending. Right-click a store to drill through.' }),
   }));
@@ -726,6 +728,8 @@ function main() {
   report.themeCollection.customTheme = { name: themeFile, reportVersionAtImport: base.reportVersionAtImport, type: 'RegisteredResources' };
   report.resourcePackages = report.resourcePackages.filter((r) => r.type !== 'RegisteredResources');
   report.resourcePackages.push({ name: 'RegisteredResources', type: 'RegisteredResources', items: [{ name: themeFile, path: themeFile, type: 'CustomTheme' }] });
+  // Open with the Filters pane collapsed. The slicers on each page cover the usual filters.
+  report.objects = { ...report.objects, outspacePane: [{ properties: { expanded: bool(false) } }] };
   writeJSON(reportPath, report);
 
   // pages: wipe generated + default page dirs, then write

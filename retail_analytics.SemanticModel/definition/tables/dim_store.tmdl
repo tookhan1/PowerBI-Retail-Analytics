@@ -1,3 +1,4 @@
+/// The 12 stores, with region, city and format. The Regional Manager role filters this table.
 table dim_store
 	lineageTag: 722011b4-3933-41e5-8d2b-73bef9209b3a
 
